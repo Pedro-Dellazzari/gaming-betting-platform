@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c ' *)",
+      "Bash(find \"C:/Users/pedro/Documents/gaming-betting-platform\" -not -path \"*/.venv/*\" -not -path \"*\\\\\\\\venv\\\\\\\\*\" -not -path \"*\\\\\\\\.venv\\\\\\\\*\" -type f)"
+    ]
+  }
+}

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sports Feed</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-brand">
+        <span class="brand-icon">⚽</span>
+        <span class="brand-name">Sports Feed</span>
+      </div>
+      <button class="btn-icon" id="btn-settings" title="Configurações" aria-label="Configurações">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33
+            1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06
+            a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09
+            A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06
+            A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51
+            1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9
+            a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- MODAL CONFIGURAÇÕES -->
+  <div class="modal-overlay" id="modal-settings" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h2 id="modal-title">Configurações</h2>
+        <button class="btn-icon" id="btn-close-settings" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-hint" id="settings-hint"></p>
+
+        <label class="form-label" for="select-provider">Provedor LLM</label>
+        <select class="form-control" id="select-provider">
+          <option value="claude">Claude (Anthropic)</option>
+          <option value="gemini">Gemini 2.5 Pro</option>
+          <option value="gpt4o-mini">GPT-4o Mini</option>
+        </select>
+
+        <label class="form-label" for="input-apikey">API Key</label>
+        <div class="input-group">
+          <input class="form-control" type="password" id="input-apikey" placeholder="Cole sua chave aqui..." autocomplete="off" />
+          <button class="btn-toggle-key" id="btn-toggle-key" type="button" aria-label="Mostrar/esconder chave">
+            <svg id="icon-eye" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="btn-save-settings">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <main class="main" id="main">
+
+    <!-- HOME VIEW -->
+    <div id="view-home">
+      <div class="tabs">
+        <button class="tab active" data-day="0">Hoje</button>
+        <button class="tab" data-day="1">Amanhã</button>
+        <button class="tab" data-day="2">Depois de amanhã</button>
+      </div>
+
+      <div id="home-loading" class="center-content" hidden>
+        <div class="spinner"></div>
+        <p class="loading-text">Buscando jogos...</p>
+      </div>
+
+      <div id="home-error" class="center-content" hidden>
+        <p class="error-msg" id="home-error-msg"></p>
+        <button class="btn btn-secondary" id="btn-retry">Tentar novamente</button>
+      </div>
+
+      <div id="home-fixtures" hidden>
+        <h2 class="section-title" id="fixtures-date"></h2>
+        <div class="fixtures-grid" id="fixtures-grid"></div>
+      </div>
+
+      <div id="home-empty-fixtures" class="center-content" hidden>
+        <p class="empty-msg" id="empty-fixtures-msg">Nenhum jogo encontrado.</p>
+      </div>
+    </div>
+
+    <!-- ANALYSIS VIEW -->
+    <div id="view-analysis" hidden>
+
+      <!-- Sticky: back button + compact header + tabs -->
+      <div class="analysis-sticky">
+        <div class="analysis-top-row">
+          <button class="btn btn-ghost back-btn-sm" id="btn-back">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+            Voltar
+          </button>
+          <div id="analysis-header" class="match-compact"></div>
+        </div>
+        <div class="analysis-tab-bar">
+          <button class="analysis-tab active" data-tab="visual">📊 Visual</button>
+          <button class="analysis-tab" data-tab="score">🏅 Pontuação</button>
+          <button class="analysis-tab" data-tab="text">📝 Análise</button>
+        </div>
+      </div>
+
+      <!-- Error state -->
+      <div id="analysis-error" class="center-content" hidden>
+        <div class="error-card" id="analysis-error-msg"></div>
+      </div>
+
+      <!-- Tab: Visual -->
+      <div id="tab-visual" class="tab-panel">
+        <div id="visual-loading" class="skel-container">
+          <div class="skel-card"></div>
+          <div class="skel-card skel-tall"></div>
+          <div class="skel-card"></div>
+          <div class="skel-card"></div>
+        </div>
+        <div id="visual-cards" hidden></div>
+      </div>
+
+      <!-- Tab: Pontuação -->
+      <div id="tab-score" class="tab-panel" hidden>
+        <div id="score-loading" class="skel-container">
+          <div class="skel-card"></div>
+          <div class="skel-card skel-tall"></div>
+          <div class="skel-card skel-tall"></div>
+          <div class="skel-card skel-tall"></div>
+        </div>
+        <div id="score-content" hidden></div>
+      </div>
+
+      <!-- Tab: Análise -->
+      <div id="tab-text" class="tab-panel" hidden>
+        <div id="text-loading" class="center-content" style="min-height:320px">
+          <div class="spinner spinner-lg"></div>
+          <p class="loading-text">Gerando análise com IA...</p>
+          <p class="loading-sub">Isso pode levar alguns segundos</p>
+        </div>
+        <div id="analysis-content" class="analysis-body" hidden></div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- GLOSSÁRIO WIDGET -->
+  <button class="glossary-fab" id="btn-glossary" aria-label="Glossário de termos" title="Glossário">
+    <span class="glossary-fab-icon">?</span>
+    <span class="glossary-fab-label">Glossário</span>
+  </button>
+
+  <div class="modal-overlay" id="modal-glossary" hidden>
+    <div class="modal modal--glossary" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+      <div class="modal-header">
+        <h2 id="glossary-title">📖 Glossário de Termos</h2>
+        <button class="btn-icon" id="btn-close-glossary" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body glossary-body">
+
+        <div class="gloss-section">
+          <h3 class="gloss-section-title">Mercados de Apostas</h3>
+
+          <details class="gloss-item" open>
+            <summary class="gloss-term">BTTS <span class="gloss-en">Both Teams To Score</span></summary>
+            <div class="gloss-def">
+              <p>Ambas as equipes marcam. Mercado que prevê se <strong>os dois times</strong> irão marcar ao menos um gol na partida.</p>
+              <ul>
+                <li><strong>BTTS: SIM</strong> — ambos marcaram (ex: 1-1, 2-1, 1-2)</li>
+                <li><strong>BTTS: NÃO</strong> — pelo menos um ficou sem marcar (ex: 1-0, 0-0, 2-0)</li>
+              </ul>
+              <p class="gloss-calc">📐 Calculado com: <code>scored &gt; 0 AND conceded &gt; 0</code> por jogo</p>
+            </div>
+          </details>
+
+          <details class="gloss-item">
+            <summary class="gloss-term">Over / Under <span class="gloss-en">Acima / Abaixo</span></summary>
+            <div class="gloss-def">
+              <p>Mercado que prevê se o <strong>total de gols</strong> (ou escanteios, cartões) da partida ficará acima ou abaixo de um limiar. O ".5" elimina empates.</p>
+              <ul>
+                <li><strong>Over 2.5 gols</strong> → 3 ou mais gols na partida</li>
+                <li><strong>Under 2.5 gols</strong> → 0, 1 ou 2 gols na partida</li>
+                <li><strong>Over 9.5 escanteios</strong> → 10 ou mais escanteios</li>
+                <li><strong>Over 2.5 cartões</strong> → 3 ou mais cartões (amarelos/vermelhos)</li>
+              </ul>
+              <p class="gloss-calc">📐 Calculado com: <code>gols_casa + gols_fora &gt;= limiar</code></p>
+            </div>
+          </details>
+
+          <details class="gloss-item">
+            <summary class="gloss-term">Clean Sheet <span class="gloss-en">Folha Limpa</span></summary>
+            <div class="gloss-def">
+              <p>O time <strong>não sofreu nenhum gol</strong> em determinada partida. Indicador de solidez defensiva.</p>
+              <p class="gloss-calc">📐 Calculado com: <code>conceded == 0</code> por jogo</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="gloss-section">
+          <h3 class="gloss-section-title">Estatísticas de Time</h3>
+
+          <details class="gloss-item">
+            <summary class="gloss-term">Forma Recente <span class="gloss-en">W / D / L</span></summary>
+            <div class="gloss-def">
+              <p>Sequência dos últimos resultados de um time:</p>
+              <ul>
+                <li><strong>W</strong> (Win) — Vitória</li>
+                <li><strong>D</strong> (Draw) — Empate</li>
+                <li><strong>L</strong> (Loss) — Derrota</li>
+              </ul>
+              <p>Ex: "W W D L W" = ganhou, ganhou, empatou, perdeu, ganhou (do mais antigo ao mais recente).</p>
+            </div>
+          </details>
+
+          <details class="gloss-item">
+            <summary class="gloss-term">Home Record / Away Record</summary>
+            <div class="gloss-def">
+              <p>Desempenho separado de um time <strong>jogando em casa</strong> (Home) ou <strong>fora de casa</strong> (Away). Times costumam ter performances bem diferentes em cada cenário.</p>
+            </div>
+          </details>
+
+          <details class="gloss-item">
+            <summary class="gloss-term">H2H <span class="gloss-en">Head to Head</span></summary>
+            <div class="gloss-def">
+              <p>Confronto direto. O <strong>histórico de partidas entre os dois times específicos</strong>. Usado para identificar dominância histórica, padrão de gols e BTTS nesses confrontos.</p>
+            </div>
+          </details>
+
+          <details class="gloss-item">
+            <summary class="gloss-term">xG <span class="gloss-en">Expected Goals</span></summary>
+            <div class="gloss-def">
+              <p>Gols esperados. Métrica que quantifica a <strong>qualidade das chances criadas</strong>, não apenas a quantidade. Um chute de dentro da pequena área vale mais xG do que de longe.</p>
+              <p class="gloss-note">⚠️ Este dado não está disponível nas nossas fontes atuais — mencionado apenas para contexto.</p>
+            </div>
+          </details>
+
+          <details class="gloss-item">
+            <summary class="gloss-term">Mandante / Visitante</summary>
+            <div class="gloss-def">
+              <p><strong>Mandante</strong> (ou time da casa / Home) é o time que joga em seu próprio estádio. <strong>Visitante</strong> (ou Away) é o time que joga fora. A literatura científica indica que o mandante tem ~55-56% de probabilidade de vitória nas top ligas europeias.</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="gloss-section">
+          <h3 class="gloss-section-title">Confiança Estatística</h3>
+
+          <details class="gloss-item">
+            <summary class="gloss-term">Confiança ALTA / MÉDIA / BAIXA / INCERTO</summary>
+            <div class="gloss-def">
+              <p>Nível de certeza estatística da previsão, baseado na consistência dos padrões nos dados:</p>
+              <ul>
+                <li><strong class="conf-high">ALTA</strong> — padrão em 7+ dos últimos 10 jogos <em>e</em> confirmado no H2H</li>
+                <li><strong class="conf-medium">MÉDIA</strong> — padrão em 5-6 jogos <em>ou</em> confirmado em apenas uma fonte</li>
+                <li><strong class="conf-low">BAIXA</strong> — dados contraditórios ou menos de 4 jogos com padrão claro</li>
+                <li><strong class="conf-unknown">INCERTO</strong> — dados insuficientes para qualquer conclusão razoável</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="gloss-item">
+            <summary class="gloss-term">Proxy Indireto</summary>
+            <div class="gloss-def">
+              <p>Métrica <strong>substituta</strong> usada quando o dado real não está disponível. Por exemplo: usamos a média de gols como proxy de pressão ofensiva para estimar escanteios, pois não temos dados diretos de escanteios.</p>
+              <p class="gloss-note">⚠️ Respostas baseadas em proxies indiretos têm sempre confiança BAIXA e são sinalizadas com borda tracejada.</p>
+            </div>
+          </details>
+
+          <details class="gloss-item">
+            <summary class="gloss-term">Modelo Dixon-Coles</summary>
+            <div class="gloss-def">
+              <p>Modelo estatístico (1997) que modela gols como <strong>distribuição de Poisson</strong> com parâmetros de ataque e defesa por time. Corrige a subestimação de empates em placares baixos (0-0, 1-0, 1-1) e aplica <strong>decaimento temporal</strong> — jogos recentes têm mais peso.</p>
+            </div>
+          </details>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
